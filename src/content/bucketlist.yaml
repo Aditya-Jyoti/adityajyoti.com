@@ -87,7 +87,7 @@ every-state:
     - { title: Punjab, short: PB }
     - { title: Rajasthan, short: RJ }
     - { title: Sikkim, short: SK }
-    - { title: Tamil Nadu, short: TN }
+    - { title: Tamil Nadu, short: TN, done: 2026-07-25 }
     - { title: Telangana, short: TS }
     - { title: Tripura, short: TR }
     - { title: Uttar Pradesh, short: UP }
