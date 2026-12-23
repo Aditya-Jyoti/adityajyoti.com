@@ -1,0 +1,8 @@
+# Picked up by doco-cd on blackveil, which polls this repo (see kerch.cloud,
+# bootstrap/doco-cd). Every push to main rebuilds and redeploys the static site.
+# The messages backend is not here: it holds secrets, so it lives in
+# kerch.cloud (nodes/blackveil/website-messages) and builds from ./server.
+name: website
+working_dir: deploy
+compose_files: [compose.yaml]
+timeout: 20m

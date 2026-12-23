@@ -1,0 +1,16 @@
+# adityajyoti.in static site on blackveil, deployed by doco-cd from this repo.
+# Published on blackveil's Tailscale IP only. slat's Traefik routes
+# adityajyoti.in to it on its `public` entrypoint, and crowclub terminates TLS.
+services:
+  site:
+    container_name: website
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: kerch/website:local
+    restart: unless-stopped
+    ports: ["${TAILSCALE_IP:-100.69.97.92}:8800:8080"]   # tailnet only
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

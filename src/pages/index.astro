@@ -445,7 +445,8 @@ const watchProgressLabel: Record<string, string> = {
           <a href="mailto:website@adityajyoti.in"
             ><strong>website@adityajyoti.in</strong></a
           >
-          or write it here and I'll hand it to your mail app, already filled in.
+          or just leave a message below. Name and contact are optional, so it
+          can be fully anonymous.
           <button
             type="button"
             id="copy-email"
@@ -455,21 +456,25 @@ const watchProgressLabel: Record<string, string> = {
         </div>
 
         <!--
-          No backend, no form service. Submitting builds a mailto: link and
-          opens whatever the visitor already uses for email, so the message
-          lands in a real inbox instead of a third party's dashboard.
+          Posts to /api/messages, a small service of mine that stores the
+          message and nothing else: no IP address, no browser details.
         -->
-        <form id="contact-form" class="flex flex-col gap-4 relative">
+        <form id="contact-form" class="flex flex-col gap-4 relative" novalidate>
+          <!-- Bots fill every field; people never see this one. -->
+          <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+            <label>leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+          </div>
           <div class="flex gap-4">
             <!-- name -->
             <div class="relative w-full">
-              <span class="text-xl">name </span>
+              <span class="text-xl">name <span class="text-base opacity-60">(optional)</span></span>
               <div class="w-full">
                 <input
-                  required
                   type="text"
                   name="name"
-                  placeholder="your name..."
+                  maxlength="100"
+                  autocomplete="name"
+                  placeholder="anonymous..."
                   class="p-2 border-2 hover:translate-x-0.5 hover:translate-y-0.5 transition-all duration-300 ease-in-out w-full absolute z-10 border-foreground bg-background handdrawn-3 selection:border-foreground text-foreground placeholder-foreground"
                 />
                 <input
@@ -485,18 +490,19 @@ const watchProgressLabel: Record<string, string> = {
 
             <!-- email -->
             <div class="relative w-full">
-              <span class="text-xl">email </span>
+              <span class="text-xl">contact <span class="text-base opacity-60">(optional)</span></span>
               <div class="w-full">
                 <input
-                  required
-                  type="email"
-                  name="email"
-                  placeholder="your email..."
+                  type="text"
+                  name="contact"
+                  maxlength="200"
+                  autocomplete="email"
+                  placeholder="email or @handle, if you want a reply..."
                   class="p-2 border-2 hover:translate-x-0.5 hover:translate-y-0.5 transition-all duration-300 ease-in-out w-full absolute z-10 border-foreground bg-background handdrawn-5 selection:border-foreground text-foreground placeholder-foreground"
                 />
                 <input
-                  type="email"
-                  placeholder="Email"
+                  type="text"
+                  placeholder="Contact"
                   readonly
                   tabindex="-1"
                   aria-hidden="true"
@@ -513,6 +519,7 @@ const watchProgressLabel: Record<string, string> = {
               <textarea
                 required
                 name="message"
+                maxlength="5000"
                 rows="4"
                 placeholder="Please write your message (I read everything)..."
                 class="p-2 border-2 hover:translate-x-0.5 hover:translate-y-0.5 transition-all duration-300 ease-in-out w-full absolute z-10 border-foreground bg-background handdrawn-1 resize-none selection:border-foreground text-foreground placeholder-foreground"
@@ -532,12 +539,11 @@ const watchProgressLabel: Record<string, string> = {
             type="submit"
             class="p-2 bg-foreground text-background font-bold handdrawn-4 hover:bg-background hover:text-foreground transition-all duration-300 ease-in-out border-2 border-foreground"
           >
-            Open in my mail app
+            Send it
           </button>
 
-          <p id="contact-note" class="text-base opacity-70" role="status">
-            this opens your email client with everything pre-filled. Nothing is
-            sent from this page.
+          <p id="contact-note" class="text-base opacity-70" role="status" aria-live="polite">
+            only what you type is saved, not your IP address or anything about your browser.
           </p>
         </form>
       </section>
@@ -552,25 +558,58 @@ const watchProgressLabel: Record<string, string> = {
       const note = document.getElementById("contact-note");
       const TO = "website@adityajyoti.in";
 
-      form?.addEventListener("submit", (e) => {
+      // Time since the page loaded. Humans take a few seconds to write
+      // something; drive-by bots post instantly. A hint, not a lock.
+      const loadedAt = Date.now();
+      let sending = false;
+
+      const say = (text: string) => {
+        if (note) note.textContent = text;
+      };
+
+      form?.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (sending) return;
+
         const data = new FormData(form);
-        const name = String(data.get("name") ?? "").trim();
-        const email = String(data.get("email") ?? "").trim();
         const message = String(data.get("message") ?? "").trim();
+        if (!message) {
+          say("write something first :)");
+          return;
+        }
 
-        const subject = name
-          ? `adityajyoti.in: a message from ${name}`
-          : "adityajyoti.in: a message";
-        const body = `${message}\n\n--\n${name}\n${email}`;
+        const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+        sending = true;
+        if (button) button.disabled = true;
+        say("sending...");
 
-        window.location.href = `mailto:${TO}?subject=${encodeURIComponent(
-          subject
-        )}&body=${encodeURIComponent(body)}`;
+        try {
+          const res = await fetch("/api/messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: String(data.get("name") ?? "").trim(),
+              contact: String(data.get("contact") ?? "").trim(),
+              message,
+              website: String(data.get("website") ?? ""),
+              elapsed: Date.now() - loadedAt,
+            }),
+          });
 
-        if (note) {
-          note.textContent =
-            "opening your mail app... if nothing happened, email " + TO + " directly.";
+          if (res.ok) {
+            form.reset();
+            say("sent. thank you, I read every one of these.");
+          } else if (res.status === 429) {
+            say("that's a lot of messages. try again in a bit, or email " + TO + ".");
+          } else {
+            const body = await res.json().catch(() => null);
+            say((body && body.error) || "couldn't send that. email " + TO + " instead?");
+          }
+        } catch {
+          say("couldn't reach the server. email " + TO + " instead?");
+        } finally {
+          sending = false;
+          if (button) button.disabled = false;
         }
       });
 

@@ -1,4 +1,4 @@
-import { glob } from "astro/loaders";
+import { file, glob } from "astro/loaders";
 import { defineCollection, z } from "astro:content";
 
 const blog = defineCollection({
@@ -62,4 +62,22 @@ const watches = defineCollection({
   }),
 });
 
-export const collections = { blog, khana, watches };
+// One YAML file, keyed by a short id per goal. Done-ness is the presence of a
+// `done` date, so "when" is never lost. Sub-items are one level deep.
+const bucketStep = z.object({
+  title: z.string(),
+  done: z.coerce.date().optional(),
+  notes: z.string().optional(),
+});
+
+const bucketlist = defineCollection({
+  loader: file("src/content/bucketlist.yaml"),
+  schema: z.object({
+    title: z.string(),
+    done: z.coerce.date().optional(),
+    notes: z.string().optional(),
+    items: z.array(bucketStep).optional().default([]),
+  }),
+});
+
+export const collections = { blog, khana, watches, bucketlist };

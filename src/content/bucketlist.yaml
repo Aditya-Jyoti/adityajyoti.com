@@ -1,0 +1,25 @@
+# The bucket list, rendered at /bucketlist.
+#
+# Each entry is keyed by a short unique id (letters, digits, dashes). The page
+# keeps the order of this file, with open goals above finished ones.
+#
+#   skydive:
+#     title: Go skydiving
+#     done: 2026-03-14          # when it happened; leave out while it's open
+#     notes: optional one-liner shown under the title
+#
+#   every-state:
+#     title: Visit every state in India
+#     items:                    # sub-items, one level deep
+#       - title: Kerala
+#         done: 2025-12-02
+#       - title: Meghalaya
+#       - title: Ladakh
+#         notes: by road, not a flight
+#
+# A goal with sub-items shows how many are done. It only counts as finished
+# once it has its own `done` date, so you decide when it's really over.
+#
+# Replace the {} below with your entries.
+
+{}

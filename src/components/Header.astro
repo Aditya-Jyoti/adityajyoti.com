@@ -33,6 +33,7 @@ const blogLinks = [
 const mobileLinks = [
   { label: "Blog", href: "/blog", desc: "all three blogs, in one place." },
   ...blogLinks,
+  { label: "Bucketlist", href: "/bucketlist", desc: "things I want to do, and when I did them." },
   { label: "Contact", href: "/#contact", desc: "say hi, or tell me I'm wrong." },
 ];
 
@@ -78,6 +79,8 @@ const closePaths = [
         ))
       }
       <span class="opacity-50 select-none">]</span>
+
+      <a href="/bucketlist" class="text-foreground hover:text-foreground">Bucketlist</a>
 
       <a href="/#contact" class="text-foreground hover:text-foreground">Contact</a>
     </div>

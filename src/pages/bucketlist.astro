@@ -1,0 +1,302 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import FormattedDate from "../components/FormattedDate.astro";
+import BackgroundDoodles from "../components/BackgroundDoodles.astro";
+import Squiggle from "../components/Squiggle.astro";
+import { type CollectionEntry, getCollection } from "astro:content";
+import "../styles/global.css";
+
+const TITLE = "Bucket List";
+const DESCRIPTION =
+  "Things I want to do before I run out of time to do them, and when I actually got around to each one.";
+
+type Goal = CollectionEntry<"bucketlist">;
+
+// File order is the order I care about; open goals float above finished ones,
+// and finished ones read most recent first.
+const all = await getCollection("bucketlist");
+const open = all.filter((g: Goal) => !g.data.done);
+const finished = all
+  .filter((g: Goal) => g.data.done)
+  .sort((a: Goal, b: Goal) => b.data.done!.valueOf() - a.data.done!.valueOf());
+const goals = [...open, ...finished];
+
+const doneCount = finished.length;
+const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+
+const breadcrumbs = [{ name: "Home", href: "/" }];
+
+const listingSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: TITLE,
+  description: DESCRIPTION,
+  url: "https://adityajyoti.in/bucketlist",
+  numberOfItems: all.length,
+  itemListElement: goals.map((g: Goal, i: number) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: g.data.title,
+  })),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={TITLE}
+      description={DESCRIPTION}
+      breadcrumbs={breadcrumbs}
+      schema={listingSchema}
+    />
+    <script is:inline>
+      try {
+        if (localStorage.getItem("blog-font") === "sketch") {
+          document.documentElement.classList.add("font-sketch");
+        }
+      } catch (e) {}
+    </script>
+    <style is:global>
+      .bucket-typeface {
+        font-family: "Roboto", sans-serif;
+      }
+      html.font-sketch .bucket-typeface {
+        font-family: "Excalifont", sans-serif;
+      }
+    </style>
+  </head>
+
+  <body
+    class="bg-background text-foreground flex flex-col min-h-screen lg:w-[60%] p-4 lg:p-0 mx-auto font-handwriting relative overflow-x-clip"
+  >
+    <BackgroundDoodles />
+    <Header />
+    <main class="flex-grow">
+      <div class="flex flex-col w-fit pt-4">
+        <h1 class="text-3xl font-bold">{TITLE}</h1>
+        <Squiggle class="w-28" />
+      </div>
+      <div class="lg:text-lg text-base p-4 pt-2">{DESCRIPTION}</div>
+
+      {
+        all.length > 0 && (
+          <div class="mx-1 mb-6 flex flex-col gap-3">
+            <div class="flex items-end justify-between gap-4">
+              <div class="text-lg lg:text-xl">
+                <span class="font-bold">{doneCount}</span> of{" "}
+                <span class="font-bold">{all.length}</span> done
+                <span class="opacity-60">({percent}%)</span>
+              </div>
+              <button
+                type="button"
+                class="bucket-font-btn inline-flex items-center gap-2 text-sm border-2 border-foreground bg-background text-foreground px-3 py-1 handdrawn-2 hover:translate-x-0.5 hover:translate-y-0.5 transition-all duration-300 ease-in-out"
+                aria-label="Toggle list font"
+              >
+                <span>font:</span>
+                <span class="bucket-font-label font-bold">readable</span>
+              </button>
+            </div>
+
+            <div
+              class="h-4 border-2 border-foreground bg-background handdrawn-3 overflow-hidden"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax={all.length}
+              aria-valuenow={doneCount}
+              aria-label="Bucket list progress"
+            >
+              <div class="h-full bg-green" style={`width:${percent}%`} />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="opacity-60 mr-1">show</span>
+              {[
+                { value: "", label: "all" },
+                { value: "open", label: "to do" },
+                { value: "done", label: "done" },
+              ].map((p, i) => (
+                <button
+                  type="button"
+                  class={`bucket-pill border-2 border-foreground px-2.5 py-0.5 handdrawn-2 transition-all duration-200 ${
+                    i === 0
+                      ? "is-active bg-foreground text-background"
+                      : "bg-background text-foreground"
+                  }`}
+                  data-value={p.value}
+                  aria-pressed={i === 0 ? "true" : "false"}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      <ol id="bucket-list" class="bucket-typeface flex flex-col gap-5 mx-1">
+        {
+          goals.map((goal: Goal, i: number) => {
+            const card = (i % 5) + 1;
+            const shadow = ((i + 2) % 5) + 1;
+            const isDone = Boolean(goal.data.done);
+            const steps = goal.data.items;
+            const stepsDone = steps.filter((s) => s.done).length;
+            return (
+              <li
+                class="bucket-goal relative"
+                data-status={isDone ? "done" : "open"}
+              >
+                <div
+                  class={`relative z-10 flex flex-col gap-2 p-4 border-2 border-foreground bg-background handdrawn-${card}`}
+                >
+                  <div class="flex items-start gap-3">
+                    <span
+                      class={`shrink-0 mt-0.5 w-6 h-6 grid place-items-center border-2 border-foreground handdrawn-2 font-bold leading-none ${
+                        isDone ? "bg-green" : "bg-background"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isDone ? "✓" : ""}
+                    </span>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span
+                          class={`text-lg font-bold leading-tight ${
+                            isDone ? "line-through decoration-2" : ""
+                          }`}
+                        >
+                          <span class="sr-only">
+                            {isDone ? "Done: " : "To do: "}
+                          </span>
+                          {goal.data.title}
+                        </span>
+                        {isDone ? (
+                          <span class="shrink-0 text-xs font-bold bg-green border-2 border-foreground px-2 py-0.5 handdrawn-1">
+                            done <FormattedDate date={goal.data.done!} />
+                          </span>
+                        ) : (
+                          steps.length > 0 && (
+                            <span class="shrink-0 text-xs font-bold bg-yellow border-2 border-foreground px-2 py-0.5 handdrawn-1">
+                              {stepsDone}/{steps.length}
+                            </span>
+                          )
+                        )}
+                      </div>
+                      {goal.data.notes && (
+                        <div class="text-sm lg:text-base leading-snug opacity-80 mt-1">
+                          {goal.data.notes}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {steps.length > 0 && (
+                    <ul class="flex flex-col gap-1.5 ml-9 pl-3 border-l-2 border-dashed border-foreground/50">
+                      {steps.map((step) => (
+                        <li class="flex items-start gap-2 text-sm lg:text-base">
+                          <span
+                            class={`shrink-0 mt-0.5 w-4 h-4 grid place-items-center border-2 border-foreground text-[0.6rem] font-bold leading-none ${
+                              step.done ? "bg-green" : "bg-background"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {step.done ? "✓" : ""}
+                          </span>
+                          <span class="flex-1 min-w-0">
+                            <span class="sr-only">
+                              {step.done ? "Done: " : "To do: "}
+                            </span>
+                            <span class={step.done ? "line-through" : ""}>
+                              {step.title}
+                            </span>
+                            {step.notes && (
+                              <span class="opacity-70"> · {step.notes}</span>
+                            )}
+                          </span>
+                          {step.done && (
+                            <span class="shrink-0 text-xs opacity-70">
+                              <FormattedDate date={step.done} />
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div
+                  class={`absolute inset-0 border-2 border-foreground bg-foreground translate-x-1 translate-y-1 handdrawn-${shadow}`}
+                />
+              </li>
+            );
+          })
+        }
+      </ol>
+
+      {
+        all.length === 0 && (
+          <div class="text-center text-lg lg:text-xl py-12 opacity-70">
+            nothing on the list yet. give me a minute to think about my life.
+          </div>
+        )
+      }
+
+      <div
+        id="bucket-empty"
+        class="hidden text-center text-lg lg:text-xl py-12 opacity-70"
+      >
+        nothing here yet :)
+      </div>
+    </main>
+    <Footer />
+
+    <script>
+      const html = document.documentElement;
+      const fontBtn = document.querySelector<HTMLButtonElement>(".bucket-font-btn");
+      const fontLabel = document.querySelector<HTMLElement>(".bucket-font-label");
+      const applyFont = (mode: "readable" | "sketch") => {
+        html.classList.toggle("font-sketch", mode === "sketch");
+        if (fontLabel)
+          fontLabel.textContent = mode === "sketch" ? "handwriting" : "readable";
+      };
+      try {
+        applyFont(localStorage.getItem("blog-font") === "sketch" ? "sketch" : "readable");
+      } catch {}
+      fontBtn?.addEventListener("click", () => {
+        const next = html.classList.contains("font-sketch") ? "readable" : "sketch";
+        try {
+          localStorage.setItem("blog-font", next);
+        } catch {}
+        applyFont(next);
+      });
+
+      const goals = Array.from(document.querySelectorAll<HTMLElement>(".bucket-goal"));
+      const pills = Array.from(document.querySelectorAll<HTMLButtonElement>(".bucket-pill"));
+      const empty = document.getElementById("bucket-empty");
+
+      pills.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const value = btn.dataset.value || "";
+          pills.forEach((p) => {
+            const on = p === btn;
+            p.classList.toggle("is-active", on);
+            p.classList.toggle("bg-foreground", on);
+            p.classList.toggle("text-background", on);
+            p.classList.toggle("bg-background", !on);
+            p.classList.toggle("text-foreground", !on);
+            p.setAttribute("aria-pressed", String(on));
+          });
+          let visible = 0;
+          goals.forEach((g) => {
+            const ok = !value || g.dataset.status === value;
+            g.style.display = ok ? "" : "none";
+            if (ok) visible++;
+          });
+          empty?.classList.toggle("hidden", visible !== 0 || goals.length === 0);
+        });
+      });
+    </script>
+  </body>
+</html>
