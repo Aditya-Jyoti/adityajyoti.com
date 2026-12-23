@@ -74,6 +74,7 @@ const bucketlist = defineCollection({
   loader: file("src/content/bucketlist.yaml"),
   schema: z.object({
     title: z.string(),
+    category: z.string().optional(),
     done: z.coerce.date().optional(),
     notes: z.string().optional(),
     items: z.array(bucketStep).optional().default([]),

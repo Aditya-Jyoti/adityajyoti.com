@@ -1,15 +1,20 @@
 # The bucket list, rendered at /bucketlist.
 #
-# Each entry is keyed by a short unique id (letters, digits, dashes). The page
-# keeps the order of this file, with open goals above finished ones.
+# Each entry is keyed by a short unique id (letters, digits, dashes). Goals are
+# grouped by `category`; the page shows the categories in the order set in
+# src/pages/bucketlist.astro (adventure, making, getting-around, life), and
+# anything with an unknown or missing category lands in "other". Inside a
+# category, open goals sit above finished ones.
 #
 #   skydive:
 #     title: Go skydiving
+#     category: adventure
 #     done: 2026-03-14          # when it happened; leave out while it's open
 #     notes: optional one-liner shown under the title
 #
 #   every-state:
 #     title: Visit every state in India
+#     category: getting-around
 #     items:                    # sub-items, one level deep
 #       - title: Kerala
 #         done: 2025-12-02
@@ -20,32 +25,47 @@
 # A goal with sub-items shows how many are done. It only counts as finished
 # once it has its own `done` date, so you decide when it's really over.
 #
+
+# adventure
 learn-to-swim:
   title: Learn to swim
+  category: adventure
 
 scuba-diving:
   title: Go scuba diving
+  category: adventure
 
 skydiving:
   title: Go skydiving
+  category: adventure
 
+# making
 learn-to-bake:
   title: Learn to bake
+  category: making
 
 mod-keyboards:
   title: Learn to mod keyboards
+  category: making
 
 repair-electronics:
   title: Learn to repair electronics
+  category: making
+
+# getting around
+ride-a-bike:
+  title: Learn to ride a bike
+  category: getting-around
 
 every-state:
   title: Travel to every state of India
+  category: getting-around
 
+# life
 coffee-machine:
   title: Get a coffee machine
+  category: life
 
 long-term-community:
   title: Become part of a long-term community
-
-ride-a-bike:
-  title: Learn to ride a bike
+  category: life

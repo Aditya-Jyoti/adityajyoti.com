@@ -14,14 +14,58 @@ const DESCRIPTION =
 
 type Goal = CollectionEntry<"bucketlist">;
 
-// File order is the order I care about; open goals float above finished ones,
-// and finished ones read most recent first.
+// Categories show in this order; each one gets a short line under its name.
+// Anything with an unknown or missing category falls into "other" at the end.
+const CATEGORIES: { key: string; label: string; blurb: string }[] = [
+  { key: "adventure", label: "Adventure", blurb: "water, air, and a bit of fear" },
+  { key: "making", label: "Making things", blurb: "stuff I want my hands to know" },
+  { key: "getting-around", label: "Getting around", blurb: "wheels first, then the whole map" },
+  { key: "life", label: "Life", blurb: "small comforts and big ones" },
+];
+
+// Inside a category, file order is the order I care about; open goals float
+// above finished ones, and finished ones read most recent first.
 const all = await getCollection("bucketlist");
-const open = all.filter((g: Goal) => !g.data.done);
-const finished = all
-  .filter((g: Goal) => g.data.done)
-  .sort((a: Goal, b: Goal) => b.data.done!.valueOf() - a.data.done!.valueOf());
-const goals = [...open, ...finished];
+const byStatus = (list: Goal[]) => [
+  ...list.filter((g) => !g.data.done),
+  ...list
+    .filter((g) => g.data.done)
+    .sort((a, b) => b.data.done!.valueOf() - a.data.done!.valueOf()),
+];
+const known = new Set(CATEGORIES.map((c) => c.key));
+const sections = [
+  ...CATEGORIES.map((c) => ({
+    ...c,
+    goals: byStatus(all.filter((g: Goal) => g.data.category === c.key)),
+  })),
+  {
+    key: "other",
+    label: "Other",
+    blurb: "doesn't fit anywhere else",
+    goals: byStatus(all.filter((g: Goal) => !known.has(g.data.category ?? ""))),
+  },
+].filter((s) => s.goals.length > 0);
+const goals = sections.flatMap((s) => s.goals);
+
+// Per-card display bits, worked out here so the markup stays flat. The
+// handdrawn shapes rotate across the whole page so neighbours never match.
+let n = 0;
+const view = sections.map((s) => ({
+  ...s,
+  doneCount: s.goals.filter((g) => g.data.done).length,
+  cards: s.goals.map((goal) => {
+    const i = n++;
+    return {
+      goal,
+      card: (i % 5) + 1,
+      shadow: ((i + 2) % 5) + 1,
+      isDone: Boolean(goal.data.done),
+      steps: goal.data.items,
+      stepsDone: goal.data.items.filter((x) => x.done).length,
+    };
+  }),
+}));
+const finished = all.filter((g: Goal) => g.data.done);
 
 const doneCount = finished.length;
 const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
@@ -136,104 +180,114 @@ const listingSchema = {
         )
       }
 
-      <ol id="bucket-list" class="bucket-typeface flex flex-col gap-5 mx-1">
+      <div id="bucket-list" class="bucket-typeface grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-10 mx-1">
         {
-          goals.map((goal: Goal, i: number) => {
-            const card = (i % 5) + 1;
-            const shadow = ((i + 2) % 5) + 1;
-            const isDone = Boolean(goal.data.done);
-            const steps = goal.data.items;
-            const stepsDone = steps.filter((s) => s.done).length;
-            return (
-              <li
-                class="bucket-goal relative"
-                data-status={isDone ? "done" : "open"}
-              >
-                <div
-                  class={`relative z-10 flex flex-col gap-2 p-4 border-2 border-foreground bg-background handdrawn-${card}`}
-                >
-                  <div class="flex items-start gap-3">
-                    <span
-                      class={`shrink-0 mt-0.5 w-6 h-6 grid place-items-center border-2 border-foreground handdrawn-2 font-bold leading-none ${
-                        isDone ? "bg-green" : "bg-background"
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {isDone ? "✓" : ""}
-                    </span>
-                    <div class="flex-1 min-w-0">
-                      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span
-                          class={`text-lg font-bold leading-tight ${
-                            isDone ? "line-through decoration-2" : ""
-                          }`}
-                        >
-                          <span class="sr-only">
-                            {isDone ? "Done: " : "To do: "}
-                          </span>
-                          {goal.data.title}
-                        </span>
-                        {isDone ? (
-                          <span class="shrink-0 text-xs font-bold bg-green border-2 border-foreground px-2 py-0.5 handdrawn-1">
-                            done <FormattedDate date={goal.data.done!} />
-                          </span>
-                        ) : (
-                          steps.length > 0 && (
-                            <span class="shrink-0 text-xs font-bold bg-yellow border-2 border-foreground px-2 py-0.5 handdrawn-1">
-                              {stepsDone}/{steps.length}
-                            </span>
-                          )
-                        )}
-                      </div>
-                      {goal.data.notes && (
-                        <div class="text-sm lg:text-base leading-snug opacity-80 mt-1">
-                          {goal.data.notes}
-                        </div>
-                      )}
-                    </div>
+          view.map((section) => (
+              <section class="bucket-section flex flex-col gap-4" aria-labelledby={`cat-${section.key}`}>
+                <div class="flex items-baseline justify-between gap-3 border-b-2 border-dashed border-foreground/50 pb-1">
+                  <div class="min-w-0">
+                    <h2 id={`cat-${section.key}`} class="text-xl font-bold leading-tight">
+                      {section.label}
+                    </h2>
+                    <div class="text-sm opacity-70">{section.blurb}</div>
                   </div>
-
-                  {steps.length > 0 && (
-                    <ul class="flex flex-col gap-1.5 ml-9 pl-3 border-l-2 border-dashed border-foreground/50">
-                      {steps.map((step) => (
-                        <li class="flex items-start gap-2 text-sm lg:text-base">
+                  <span class="shrink-0 text-sm opacity-70">
+                    {section.doneCount}/{section.cards.length}
+                  </span>
+                </div>
+                <ol class="flex flex-col gap-5">
+                  {section.cards.map(({ goal, card, shadow, isDone, steps, stepsDone }) => (
+                    <li
+                      class="bucket-goal relative"
+                      data-status={isDone ? "done" : "open"}
+                    >
+                      <div
+                        class={`relative z-10 flex flex-col gap-2 p-4 border-2 border-foreground bg-background handdrawn-${card}`}
+                      >
+                        <div class="flex items-start gap-3">
                           <span
-                            class={`shrink-0 mt-0.5 w-4 h-4 grid place-items-center border-2 border-foreground text-[0.6rem] font-bold leading-none ${
-                              step.done ? "bg-green" : "bg-background"
+                            class={`shrink-0 mt-0.5 w-6 h-6 grid place-items-center border-2 border-foreground handdrawn-2 font-bold leading-none ${
+                              isDone ? "bg-green" : "bg-background"
                             }`}
                             aria-hidden="true"
                           >
-                            {step.done ? "✓" : ""}
+                            {isDone ? "✓" : ""}
                           </span>
-                          <span class="flex-1 min-w-0">
-                            <span class="sr-only">
-                              {step.done ? "Done: " : "To do: "}
-                            </span>
-                            <span class={step.done ? "line-through" : ""}>
-                              {step.title}
-                            </span>
-                            {step.notes && (
-                              <span class="opacity-70"> · {step.notes}</span>
+                          <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                              <span
+                                class={`text-lg font-bold leading-tight ${
+                                  isDone ? "line-through decoration-2" : ""
+                                }`}
+                              >
+                                <span class="sr-only">
+                                  {isDone ? "Done: " : "To do: "}
+                                </span>
+                                {goal.data.title}
+                              </span>
+                              {isDone ? (
+                                <span class="shrink-0 text-xs font-bold bg-green border-2 border-foreground px-2 py-0.5 handdrawn-1">
+                                  done <FormattedDate date={goal.data.done!} />
+                                </span>
+                              ) : (
+                                steps.length > 0 && (
+                                  <span class="shrink-0 text-xs font-bold bg-yellow border-2 border-foreground px-2 py-0.5 handdrawn-1">
+                                    {stepsDone}/{steps.length}
+                                  </span>
+                                )
+                              )}
+                            </div>
+                            {goal.data.notes && (
+                              <div class="text-sm lg:text-base leading-snug opacity-80 mt-1">
+                                {goal.data.notes}
+                              </div>
                             )}
-                          </span>
-                          {step.done && (
-                            <span class="shrink-0 text-xs opacity-70">
-                              <FormattedDate date={step.done} />
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div
-                  class={`absolute inset-0 border-2 border-foreground bg-foreground translate-x-1 translate-y-1 handdrawn-${shadow}`}
-                />
-              </li>
-            );
-          })
+                          </div>
+                        </div>
+
+                        {steps.length > 0 && (
+                          <ul class="flex flex-col gap-1.5 ml-9 pl-3 border-l-2 border-dashed border-foreground/50">
+                            {steps.map((step) => (
+                              <li class="flex items-start gap-2 text-sm lg:text-base">
+                                <span
+                                  class={`shrink-0 mt-0.5 w-4 h-4 grid place-items-center border-2 border-foreground text-[0.6rem] font-bold leading-none ${
+                                    step.done ? "bg-green" : "bg-background"
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  {step.done ? "✓" : ""}
+                                </span>
+                                <span class="flex-1 min-w-0">
+                                  <span class="sr-only">
+                                    {step.done ? "Done: " : "To do: "}
+                                  </span>
+                                  <span class={step.done ? "line-through" : ""}>
+                                    {step.title}
+                                  </span>
+                                  {step.notes && (
+                                    <span class="opacity-70"> · {step.notes}</span>
+                                  )}
+                                </span>
+                                {step.done && (
+                                  <span class="shrink-0 text-xs opacity-70">
+                                    <FormattedDate date={step.done} />
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                      <div
+                        class={`absolute inset-0 border-2 border-foreground bg-foreground translate-x-1 translate-y-1 handdrawn-${shadow}`}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </section>
+          ))
         }
-      </ol>
+      </div>
 
       {
         all.length > 0 && (
@@ -281,6 +335,7 @@ const listingSchema = {
       });
 
       const goals = Array.from(document.querySelectorAll<HTMLElement>(".bucket-goal"));
+      const sections = Array.from(document.querySelectorAll<HTMLElement>(".bucket-section"));
       const pills = Array.from(document.querySelectorAll<HTMLButtonElement>(".bucket-pill"));
       const empty = document.getElementById("bucket-empty");
 
@@ -301,6 +356,12 @@ const listingSchema = {
             const ok = !value || g.dataset.status === value;
             g.style.display = ok ? "" : "none";
             if (ok) visible++;
+          });
+          sections.forEach((sec) => {
+            const any = Array.from(sec.querySelectorAll<HTMLElement>(".bucket-goal")).some(
+              (g) => g.style.display !== "none",
+            );
+            sec.style.display = any ? "" : "none";
           });
           empty?.classList.toggle("hidden", visible !== 0 || goals.length === 0);
         });
