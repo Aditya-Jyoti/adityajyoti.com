@@ -20,6 +20,29 @@
 # A goal with sub-items shows how many are done. It only counts as finished
 # once it has its own `done` date, so you decide when it's really over.
 #
-# Replace the {} below with your entries.
+learn-to-swim:
+  title: Learn to swim
 
-{}
+scuba-diving:
+  title: Go scuba diving
+
+skydiving:
+  title: Go skydiving
+
+learn-to-bake:
+  title: Learn to bake
+
+mod-keyboards:
+  title: Learn to mod keyboards
+
+repair-electronics:
+  title: Learn to repair electronics
+
+every-state:
+  title: Travel to every state of India
+
+coffee-machine:
+  title: Get a coffee machine
+
+long-term-community:
+  title: Become part of a long-term community

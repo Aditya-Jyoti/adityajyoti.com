@@ -162,7 +162,7 @@ const listingSchema = {
                       {isDone ? "✓" : ""}
                     </span>
                     <div class="flex-1 min-w-0">
-                      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         <span
                           class={`text-lg font-bold leading-tight ${
                             isDone ? "line-through decoration-2" : ""
@@ -234,6 +234,14 @@ const listingSchema = {
           })
         }
       </ol>
+
+      {
+        all.length > 0 && (
+          <p id="bucket-more" class="text-center text-lg lg:text-xl pt-8 pb-4 opacity-70">
+            ...and more coming.
+          </p>
+        )
+      }
 
       {
         all.length === 0 && (

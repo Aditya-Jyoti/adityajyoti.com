@@ -1,6 +1,17 @@
-# adityajyoti.in static site on blackveil, deployed by doco-cd from this repo.
-# Published on blackveil's Tailscale IP only. slat's Traefik routes
-# adityajyoti.in to it on its `public` entrypoint, and crowclub terminates TLS.
+# adityajyoti.in on blackveil, deployed by doco-cd from this repo: every push
+# to main rebuilds and redeploys both services.
+#
+# site      static pages (nginx), :8800. slat's Traefik routes adityajyoti.in here.
+# messages  the contact form's backend (../server). :8801 is the API, routed
+#           from adityajyoti.in/api/; :8802 is the inbox, tailnet only, at
+#           https://inbox.p.kerch.cloud behind Tinyauth plus INBOX_PASSWORD.
+#
+# Both publish on blackveil's Tailscale IP only; crowclub terminates TLS.
+# Secrets are in ./.env, SOPS-encrypted (sops deploy/.env):
+#   INBOX_PASSWORD  at least 12 characters
+#   NTFY_URL        optional, push on each new message
+#   NTFY_TOKEN      optional, token allowed to publish to NTFY_URL
+# Data: /data/kerch/website-messages (owned by 1000:1000).
 services:
   site:
     container_name: website
@@ -12,5 +23,27 @@ services:
     ports: ["${TAILSCALE_IP:-100.69.97.92}:8800:8080"]   # tailnet only
     read_only: true
     tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  messages:
+    container_name: website-messages
+    build: ../server
+    image: kerch/website-messages:local
+    restart: unless-stopped
+    environment:
+      INBOX_PASSWORD: ${INBOX_PASSWORD:?}
+      ALLOWED_ORIGINS: https://adityajyoti.in
+      # crowclub sets X-Forwarded-For, slat appends crowclub: the client is
+      # two entries from the end.
+      TRUSTED_HOPS: "2"
+      NTFY_URL: ${NTFY_URL:-}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+    volumes: ["${DATA_PATH:-/data/kerch}/website-messages:/data"]
+    ports:
+      - "${TAILSCALE_IP:-100.69.97.92}:8801:8801"   # public API, via slat Traefik
+      - "${TAILSCALE_IP:-100.69.97.92}:8802:8802"   # inbox, tailnet only
+    user: "1000:1000"
+    read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

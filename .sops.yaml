@@ -1,0 +1,8 @@
+# Secrets for the blackveil deploy, encrypted for the admin key and
+# blackveil's doco-cd key (same keys as kerch.cloud's .sops.yaml).
+# edit: sops deploy/.env
+creation_rules:
+  - path_regex: ^deploy/\.env$
+    age: >-
+      age1r5gt0yuphy9n8ydexqqf0uaca63kfg6l09h2pgpz0nwg4a537cpq3z4ec4,
+      age1ggllljl7vtwau5h2es7l8hw08hxytfkdq3kaj2cywm5rwfnsas4s5nelmv

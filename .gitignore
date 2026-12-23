@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # extra
 .vscode/
+
+# SOPS-encrypted, safe to commit (see .sops.yaml)
+!deploy/.env
