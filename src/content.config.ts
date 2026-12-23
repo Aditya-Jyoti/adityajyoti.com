@@ -66,6 +66,7 @@ const watches = defineCollection({
 // `done` date, so "when" is never lost. Sub-items are one level deep.
 const bucketStep = z.object({
   title: z.string(),
+  short: z.string().optional(),
   done: z.coerce.date().optional(),
   notes: z.string().optional(),
 });
@@ -75,6 +76,7 @@ const bucketlist = defineCollection({
   schema: z.object({
     title: z.string(),
     category: z.string().optional(),
+    compact: z.boolean().optional(),
     done: z.coerce.date().optional(),
     notes: z.string().optional(),
     items: z.array(bucketStep).optional().default([]),

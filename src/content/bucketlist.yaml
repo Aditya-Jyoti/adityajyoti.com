@@ -15,8 +15,10 @@
 #   every-state:
 #     title: Visit every state in India
 #     category: getting-around
+#     compact: true             # optional: sub-items as small tags, using `short`
 #     items:                    # sub-items, one level deep
 #       - title: Kerala
+#         short: KL
 #         done: 2025-12-02
 #       - title: Meghalaya
 #       - title: Ladakh
@@ -60,6 +62,37 @@ ride-a-bike:
 every-state:
   title: Travel to every state of India
   category: getting-around
+  compact: true
+  # mark a state with done: e.g.  - { title: Kerala, short: KL, done: 2025-12-02 }
+  items:
+    - { title: Andhra Pradesh, short: AP }
+    - { title: Arunachal Pradesh, short: AR }
+    - { title: Assam, short: AS }
+    - { title: Bihar, short: BR }
+    - { title: Chhattisgarh, short: CG }
+    - { title: Goa, short: GA }
+    - { title: Gujarat, short: GJ }
+    - { title: Haryana, short: HR }
+    - { title: Himachal Pradesh, short: HP }
+    - { title: Jharkhand, short: JH }
+    - { title: Karnataka, short: KA }
+    - { title: Kerala, short: KL }
+    - { title: Madhya Pradesh, short: MP }
+    - { title: Maharashtra, short: MH }
+    - { title: Manipur, short: MN }
+    - { title: Meghalaya, short: ML }
+    - { title: Mizoram, short: MZ }
+    - { title: Nagaland, short: NL }
+    - { title: Odisha, short: OD }
+    - { title: Punjab, short: PB }
+    - { title: Rajasthan, short: RJ }
+    - { title: Sikkim, short: SK }
+    - { title: Tamil Nadu, short: TN }
+    - { title: Telangana, short: TS }
+    - { title: Tripura, short: TR }
+    - { title: Uttar Pradesh, short: UP }
+    - { title: Uttarakhand, short: UK }
+    - { title: West Bengal, short: WB }
 
 # life
 coffee-machine:
